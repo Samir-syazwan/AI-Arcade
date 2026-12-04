@@ -518,6 +518,8 @@ class Arcade:
             env[f"{game.upper()}_URL"] = f"http://127.0.0.1:{self.ports[game]}"
         return env
 
+    log_level = "warning"  # the self-test uses "info" so a failing start shows how far each service got
+
     def _spawn(self, name: str, cmd: list[str], env: dict, cwd: Path) -> None:
         logs = self.data / "logs"
         logs.mkdir(parents=True, exist_ok=True)
@@ -539,7 +541,7 @@ class Arcade:
         # 127.0.0.1, not "localhost": localhost may resolve to ::1, where another program can listen.
         self.site_url = f"http://127.0.0.1:{self.ports['site']}"
         env = self.env_for()
-        uv = ["-m", "uvicorn", "--host", "127.0.0.1", "--no-proxy-headers", "--log-level", "warning"]
+        uv = ["-m", "uvicorn", "--host", "127.0.0.1", "--no-proxy-headers", "--log-level", self.log_level]
         L = self.layout
         self._spawn("mystery", [str(L.core_py), *uv, "--port", str(self.ports["mystery"]), "mystery.main:app"], env, L.code)
         self._spawn("kitchen", [str(L.kitchen_py), *uv, "--port", str(self.ports["kitchen"]), "kitchen.main:app"], env, L.code)
@@ -594,6 +596,7 @@ def self_test(layout: Layout, log=print) -> int:
     store = Store(tmp)
     ok_setup, _ = apply_setup(store, {"provider": "fake"})
     arcade = Arcade(layout, store, store.load_config(), store.load_secrets(), tmp, log)
+    arcade.log_level = "info"
     results = []
 
     def check(name, cond, detail=""):
@@ -640,6 +643,10 @@ def self_test(layout: Layout, log=print) -> int:
         arcade.stop()
     check("every process stopped", arcade.all_stopped())
     check("data folder holds the database", (tmp / "db" / "arcade.db").exists())
+    if not all(results):  # show why: the end of each service's console log (no secrets are logged)
+        for f in sorted((tmp / "logs").glob("*.console.log")):
+            tail = f.read_text(encoding="utf-8", errors="replace").strip().splitlines()[-25:]
+            log(f"\n--- {f.name} (last {len(tail)} lines) ---\n" + ("\n".join(tail) or "(empty)"))
     shutil.rmtree(tmp, ignore_errors=True)
     passed = sum(results)
     log(f"\n{passed}/{len(results)} checks passed")
