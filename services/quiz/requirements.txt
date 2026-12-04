@@ -7,6 +7,11 @@ fastapi==0.165.1
 uvicorn[standard]==0.55.0
 python-dotenv==1.2.4
 
+# Not used directly: pinned because FastAPI 0.165.1's telemetry breaks with opentelemetry-api 1.46.0
+# (500 on every request). These are the versions tested with this service.
+opentelemetry-api==1.45.2
+opentelemetry-sdk==1.45.2
+
 # tests
 pytest==9.2.0
 httpx==0.29.0
