@@ -1,0 +1,12 @@
+# Quiz Showdown virtual environment (its own, Python 3.13; never shared with another service).
+# Versions verified installed and tested on 2026-12-04.
+google-adk==2.16.0
+google-genai==3.7.0
+openai==3.63.0
+fastapi==0.165.1
+uvicorn[standard]==0.55.0
+python-dotenv==1.2.4
+
+# tests
+pytest==9.2.0
+httpx==0.29.0

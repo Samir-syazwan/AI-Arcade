@@ -1,0 +1,105 @@
+{
+  "title": "The Midnight Mansion",
+  "intro": "At midnight, Lord Edmund Ashcombe was found dead in his study at Ashcombe Hall, a half-finished cup of tea beside him. The storm has closed the roads. Five people were in the house. Question them, search the rooms, read the case files, and name who did it and how. You may accuse only once.",
+  "suspects": [
+    {
+      "id": "s1",
+      "name": "Beatrice Vale",
+      "role": "Housekeeper",
+      "bio": "Has run Ashcombe Hall for twenty years. Brisk, loyal, notices everything.",
+      "persona": "Formal and clipped. Protective of the household's reputation. Calls the victim 'his Lordship'.",
+      "knows": [
+        "You prepared the tea tray at 11:00 and left it on the hall table while you fetched more sugar.",
+        "When you came back at about 11:10 the tray was gone; you assumed his Lordship had taken it himself.",
+        "Dr. Moreau came in from the conservatory around 11:05 looking flustered."
+      ],
+      "hides": "You sometimes take home leftover food from the kitchen, and you are afraid of being dismissed for it."
+    },
+    {
+      "id": "s2",
+      "name": "Colonel Rupert Grey",
+      "role": "Old friend of the family",
+      "bio": "Retired army officer, staying the week. Loud, proud, fond of chess.",
+      "persona": "Booming and blustering, uses military slang, takes offence easily but is honest underneath.",
+      "knows": [
+        "You played chess with Felix in the library from about 10:45 until 11:50 and won twice.",
+        "You heard Lord Ashcombe arguing with someone in the study earlier, around 10:30, about 'money owed'."
+      ],
+      "hides": "You lost a large bet to Lord Ashcombe last year and never paid it, which embarrasses you."
+    },
+    {
+      "id": "s3",
+      "name": "Dr. Iris Moreau",
+      "role": "Family physician",
+      "bio": "Calm, precise, and visiting to check on Lady Ashcombe's health.",
+      "persona": "Measured, polite, uses medical vocabulary, deflects personal questions with professional ones.",
+      "knows": [
+        "You were in the conservatory 'reading' from about 10:40 to 11:05.",
+        "You prescribed Lady Ashcombe a sleeping draught last month."
+      ],
+      "hides": "You owe Lord Ashcombe a large sum of money that he demanded back by tomorrow, and you will not admit it unless shown proof."
+    },
+    {
+      "id": "s4",
+      "name": "Felix Ashcombe",
+      "role": "Nephew and heir",
+      "bio": "Charming, broke, and the one who inherits the estate.",
+      "persona": "Flippant and sarcastic, jokes when nervous, quick to point at others.",
+      "knows": [
+        "You were in the library playing chess with the Colonel all evening until nearly midnight.",
+        "Your uncle threatened last week to cut you out of his will."
+      ],
+      "hides": "You have large gambling debts in the city and were hoping your uncle would pay them."
+    },
+    {
+      "id": "s5",
+      "name": "Lady Margot Ashcombe",
+      "role": "The victim's wife",
+      "bio": "Elegant, tired, and unwell for months.",
+      "persona": "Quiet, sorrowful, speaks slowly, occasionally sharp when her family is criticised.",
+      "knows": [
+        "You went to bed early at 10:15 and took your usual sleeping draught.",
+        "Your bottle of sleeping draught seemed emptier this morning than it should have been."
+      ],
+      "hides": "You had planned to leave Edmund and move abroad next spring."
+    }
+  ],
+  "rooms": [
+    {
+      "id": "study",
+      "name": "The Study",
+      "clues": [
+        {"id": "c1", "text": "A teacup on the desk, half-finished, with a faint bitter smell. The tea tray is beside it."},
+        {"id": "c5", "text": "The letter opener is clean and still in its drawer. Nothing in the room was used as a weapon."}
+      ]
+    },
+    {
+      "id": "kitchen",
+      "name": "The Kitchen",
+      "clues": [
+        {"id": "c2", "text": "The housekeeper's notebook: 'Tea tray ready 11:00. Left on hall table, back 11:10 - tray gone.'"}
+      ]
+    },
+    {
+      "id": "conservatory",
+      "name": "The Conservatory",
+      "clues": [
+        {"id": "c3", "text": "Behind a fern, a small empty medicine bottle labelled 'sleeping draught', with the label signed 'I.M.'"}
+      ]
+    },
+    {
+      "id": "library",
+      "name": "The Library",
+      "clues": [
+        {"id": "c4", "text": "A chess score sheet in two hands, timed from 10:45 to 11:50: Colonel Grey versus Felix Ashcombe."},
+        {"id": "c6", "text": "A page torn from Lord Ashcombe's ledger: 'Dr. I. Moreau - large loan - repayment due tomorrow, no further delay.'"}
+      ]
+    }
+  ],
+  "weapons": [
+    {"id": "w1", "name": "Candlestick"},
+    {"id": "w2", "name": "Letter opener"},
+    {"id": "w3", "name": "Sleeping draught in the tea"},
+    {"id": "w4", "name": "Walking cane"}
+  ]
+}

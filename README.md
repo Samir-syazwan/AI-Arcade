@@ -1,0 +1,192 @@
+# AI Arcade
+
+Three AI games behind one sign-in:
+
+| Game | What you do | Built with |
+|---|---|---|
+| **Midnight Mansion** | Question five suspects, search four rooms, read the case files, then accuse the killer | LangChain + LangGraph |
+| **Fridge Wars** | Hand over your leftovers and allergies; four AI cooks inspect, cook, check and judge a dish | CrewAI |
+| **Quiz Showdown** | Five timed rounds against three AI contestants on a topic you choose | Google ADK |
+
+The model only writes the words. Code holds every secret (the killer, the answer key, the allergy check)
+and makes every decision (verdicts, scores, what is served), so no player and no model reply can change a
+result. Scores reach the leaderboards only from the game services, never from the page.
+
+There are two builds:
+
+- **Player build:** for people who only want to play. Nothing to install. This section and the next ones cover it.
+- **Developer build:** for people who want to change the code. Runs in Docker. See [DEVELOPING.md](DEVELOPING.md)
+  and [ARCHITECTURE.md](ARCHITECTURE.md).
+
+---
+
+## 1. Install the player build
+
+> **Status:** the release builder (`player/build.py`) and the GitHub release workflow are written, and the launcher
+> passes its 12-step self-test on Windows. The finished Windows and Linux bundles have **not** been built and
+> tested yet, so no download is published yet. Until then, play with the developer build ([DEVELOPING.md](DEVELOPING.md)).
+
+When a release is published:
+
+1. Open the repository's **Releases** page and download the file for your system:
+   - Windows: `AI-Arcade-windows-x64.zip`
+   - Linux: `AI-Arcade-linux-x64.tar.gz`
+2. Unpack it anywhere you like, for example `Documents\AI-Arcade` or `~/ai-arcade`.
+3. Start it:
+   - Windows: double-click **`AI-Arcade.cmd`**
+   - Linux: run `./ai-arcade`
+
+You do not need Python, Node.js, Docker or a terminal. Python and Node.js come inside the folder.
+
+## 2. First run: the setup page
+
+The first start opens a setup page in your browser. It is served only to this computer and protected by a one-time
+link.
+
+| Setting | What to enter |
+|---|---|
+| **Model** | **Practice model**: free, no key, fixed answers. Good for trying the games. **Your own model**: pick the service (OpenAI, Anthropic, Google Gemini, Groq, Mistral, DeepSeek, OpenRouter, Ollama on your computer, or any other OpenAI-compatible server), then the model name and API key (Ollama needs none). A base URL is only needed for "other" servers or a proxy, and must start with `https://` unless it is on your own computer. Every game action then makes paid calls on your account. Built-in limits cap each game (section 6) |
+| **Test key** | Checks the key with the provider's free model list. It spends no tokens, and the key is never shown back |
+| **Email (optional)** | An SMTP server, an address and an app password, used only for "Forgot password" mails. Leave it empty and password recovery is switched off: the sign-in page says "Password reset is off" |
+
+The key and app password are stored encrypted for your Windows user account (DPAPI), or on Linux in a file only you
+can read. They are never in the install folder or the repository.
+
+Then the arcade opens at `http://127.0.0.1:3100`, or at the next free port, which the window prints. Create an
+account (email, username, password typed twice) and pick a game. To stop everything, close the AI Arcade window or
+press Ctrl+C in it.
+
+To change settings later, run `AI-Arcade.cmd --setup` (Windows) or `./ai-arcade --setup` (Linux).
+
+Your data (accounts, games, leaderboards, settings, logs) lives in `%LOCALAPPDATA%\AIArcade` on Windows or
+`~/.local/share/ai-arcade` on Linux, not in the install folder. To update, replace the install folder with the new
+version and your data stays. To remove everything, delete both folders.
+
+## 3. How to play
+
+The lobby is a 3D arcade hall. Click a cabinet to fly in. Every 3D action also has a normal button in the side
+console, so the games work with a keyboard, with a screen reader, and on computers without 3D graphics. Press **Esc**
+or **☰** for the menu: leaderboards, your account, sign out, back to the arcade.
+
+### Midnight Mansion
+
+- Click a suspect (or use the **Question** tab) and ask a question of up to 200 characters. Replies appear word by
+  word. You have **12 questions** per case.
+- Click a room (or use **Search**) to look for clues. Searching costs no question.
+- Use **Files** to search the case files for a topic.
+- Under **Accuse** (or on the evidence table), choose the suspect and the weapon. The game asks "Are you sure?" first, then gives the
+  verdict.
+- Suspects may lie, and a suspect saying "I confess" proves nothing: code compares your accusation with the sealed
+  solution.
+
+### Fridge Wars
+
+- Open the fridge and click up to 12 leftovers onto the board, or type them. Put up to 8 allergies on the fridge
+  door.
+- Click the stove. The crew works through four steps while you watch:
+  1. The **inspector** removes anything that is not food and sets your allergens aside.
+  2. The **chef** cooks with what is left.
+  3. **Code** checks the recipe for every allergen, and the **nutritionist** adds the numbers.
+  4. The **critic** scores the dish from 1 to 10.
+- A dish scoring **7 or more** is served. A lower score is cooked again, with at most two redos; after that the dish
+  is refused. A dish with one of your allergens in it is always refused.
+- An allergy the game does not know refuses the order, because safety cannot be checked.
+
+### Quiz Showdown
+
+- Pick a suggested topic, type your own, or press **🎲 Surprise me**. There are **5 rounds**.
+- Each round has four options. Answer by clicking a buzzer or pressing 1 to 4 within **30 seconds**. The server keeps
+  the time; an answer arriving late scores 0.
+- A right answer is worth **10 points**. The Rookie, the Professor and the Joker answer at the same moment you do,
+  without seeing the answer key or each other.
+- After five rounds the final scoreboard shows the winner.
+
+## 4. Leaderboard rules
+
+Each game has its own board. It shows the top 10 (username and Game ID only) plus your own rank. Players with equal
+results share a rank (1, 2, 2, 4).
+
+| Game | Ranked by | Tie-break | Why |
+|---|---|---|---|
+| Midnight Mansion | Cases solved | Fewest questions used on solved cases | Solving is the goal; solving with fewer questions shows better reasoning |
+| Fridge Wars | Points from served dishes (the critic's score) | Fewest redos | Only served dishes count, so a refused or unsafe dish earns nothing; first-time success beats a dish that needed redos |
+| Quiz Showdown | Total points | More games finished | Points reward right answers; finishing more games breaks ties without rewarding speed-clicking |
+
+A result is recorded once per game, only by the gateway, only from a game service's own reply. No route accepts a
+score from a page.
+
+## 5. Troubleshooting
+
+| Problem | What to do |
+|---|---|
+| The browser did not open | Copy the address printed in the AI Arcade window into your browser |
+| "Could not start … see logs" | Open the `logs` folder inside your data folder and read `<service>.console.log` |
+| Port 3100 busy | Nothing to do: the arcade picks the next free port and prints it |
+| "Key rejected" or games say the AI is unavailable | Run `--setup`, press **Test key**, and check the key, model name and base URL |
+| "Password reset is off" | No email is set up. Run `--setup` and add an SMTP server and app password, or ask for help |
+| "Too many attempts. Try again in N seconds" | A safety limit (for example 5 wrong passwords in 15 minutes). Wait for the countdown |
+| "The AI is taking longer than usual" | The model is slow. The game waits up to 60 seconds, then shows an error and leaves your game unchanged so you can try again |
+| A game says it is unavailable | That one game stopped. The others keep working; restart the arcade |
+| Windows SmartScreen warns about the file | The bundle is not code-signed. Choose "More info" → "Run anyway" only if you downloaded it from this repository's Releases page |
+
+## 6. What a game costs
+
+The cost report measures 20 games of each game with fixed scenarios, after one warm-up game that is not counted
+(`python report.py --runs 20`, see [PRODUCTION.md](PRODUCTION.md)).
+
+> **No real-model benchmark has been run yet.** It makes paid model calls and is waiting for approval. The numbers
+> below come from the **practice run** (`reports/practice/`, 60 games, 780 calls, 0 errors). The practice model
+> counts about four characters per token of the real prompts and replies. The costs are what those counts would cost
+> at the configured prices ($0.05 input / $0.25 output per million tokens). They are **not** a measured real-model
+> cost. This section will be replaced with the real `reports/cost_report_<date>.md` numbers once that run is
+> approved.
+
+| Game | Model calls per game | Estimated cost per game (practice token counts) |
+|---|---|---|
+| Midnight Mansion | 5 | $0.000082 |
+| Fridge Wars | 4 | $0.000087 |
+| Quiz Showdown | 30 | $0.000294 |
+| All three, per 1,000 games (mixed evenly) | | $0.154 |
+
+Every game also has a hard spending cap, so a misbehaving model cannot run up a bill:
+
+| Game | Cap |
+|---|---|
+| Midnight Mansion | 20,000 tokens and $0.05 per game |
+| Fridge Wars | 20 calls, 40,000 tokens and $0.05 per dish |
+| Quiz Showdown | 15,000 tokens per round; 60,000 tokens and $0.05 per game |
+
+There is also a limit of 300 model-using actions per player per day.
+
+## 7. Limitations
+
+- **Real-model results are pending.** The real cost report and the real-model eval run need approval for paid
+  calls. All tests and the eval gate pass on the practice model.
+- **Player bundles not built yet.** See section 1.
+- **Player build runs in one process with in-memory rate limits.** That is fine for one person on one computer. The
+  developer build uses Redis, shared by all workers.
+- **Open quizzes live in memory.** Restarting the quiz service ends quizzes that are still open; finished results are
+  already saved. Mystery games survive a restart, and so do finished Fridge Wars dishes.
+- **One case, fixed.** Midnight Mansion has one hand-written case.
+- **No email verification and no two-step sign-in.** The optional extra from the brief (email verification or TOTP)
+  was not built.
+- **HTTPS is local only.** The developer build can serve HTTPS with a local certificate
+  ([SECURITY.md](SECURITY.md)). The Docker build serves plain HTTP on `127.0.0.1`. The player build serves plain HTTP
+  on `127.0.0.1` only, so its traffic never leaves the computer.
+- **AI words can be wrong.** A suspect may say something inconsistent, or a recipe may be bland. Code guards the
+  results, but it cannot make the writing perfect. Known limits of the harness are listed in [HARNESS.md](HARNESS.md).
+- **No hosted monitoring.** Logs, traces and alerts work locally (`scripts/monitor.py`); a hosted dashboard and paging
+  are a plan, described in [PRODUCTION.md](PRODUCTION.md).
+
+## Documents
+
+| File | What is in it |
+|---|---|
+| [DEVELOPING.md](DEVELOPING.md) | Set up, start, test and stop the developer build; folder map; adding a game; collaboration rules |
+| [ARCHITECTURE.md](ARCHITECTURE.md) | Diagram, services, database, endpoints, the path of one click, sign-in and rate-limit flows, failure handling |
+| [HARNESS.md](HARNESS.md) | The AI harness for each game, defensive tests, one attack per game with before and after |
+| [SECURITY.md](SECURITY.md) | Passwords, JWT, HTTPS, audits, transport evidence, response scan |
+| [PRODUCTION.md](PRODUCTION.md) | Evaluations, monitoring, logging rules, alerts, cost controls, traces, releases |
+| [TASKS.md](TASKS.md) | Every requirement with its status and test status |
+| [evals/README.md](evals/README.md) | The evaluation harness and its thresholds |
+| [player/README-PLAYER.txt](player/README-PLAYER.txt) | The short guide shipped inside the player build |

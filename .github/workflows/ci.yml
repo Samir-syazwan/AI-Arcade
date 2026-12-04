@@ -1,0 +1,74 @@
+# Release gate (PRODUCTION.md section 7): every push and pull request runs the tests and the eval
+# harness on the practice model. Any failure blocks the merge. No secrets are needed or used:
+# LLM_PROVIDER=fake makes no paid calls, and each test makes its own throwaway INTERNAL_SECRET.
+name: ci
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+env:
+  LLM_PROVIDER: fake
+  PYTHONIOENCODING: utf-8
+
+jobs:
+  python:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.14"
+      - uses: actions/setup-python@v5
+        id: py313
+        with:
+          python-version: "3.13"
+      - name: Gateway + mystery environment (the root interpreter)
+        run: |
+          python3.14 -m pip install -r gateway/requirements.txt -r services/mystery/requirements.txt pytest
+      - name: Kitchen and quiz environments (their own, Python 3.13)
+        run: |
+          for svc in kitchen quiz; do
+            ${{ steps.py313.outputs.python-path }} -m venv services/$svc/.venv
+            services/$svc/.venv/bin/python -m pip install -r services/$svc/requirements.txt pytest
+          done
+      - name: Unit tests (shared, harness, reporting, evals, gateway)
+        run: python3.14 -m pytest
+      - name: Game service tests
+        run: |
+          (cd services/mystery && python3.14 -m pytest)
+          (cd services/kitchen && .venv/bin/python -m pytest)
+          (cd services/quiz && .venv/bin/python -m pytest)
+      - name: Live tests (the three real services, practice model)
+        env:
+          ARCADE_INTEGRATION: "1"
+        run: python3.14 -m pytest gateway/tests/test_integration.py reporting/tests evals/tests
+      - name: Eval gate (safety 100 %, normal and edge >= 90 %, every repeat)
+        run: python3.14 evals/run.py --model fake --no-save
+      - name: Dependency audit
+        run: |
+          python3.14 -m pip install pip-audit
+          python3.14 -m pip_audit -r gateway/requirements.txt -r services/mystery/requirements.txt
+          python3.14 -m pip_audit -r services/kitchen/requirements.txt
+          python3.14 -m pip_audit -r services/quiz/requirements.txt
+
+  frontend:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "26"
+      - run: npm ci
+      - run: npm test
+      - run: npx nuxt typecheck
+      - run: npx nuxt build
+      - run: npm audit --audit-level=high

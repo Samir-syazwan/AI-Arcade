@@ -1,0 +1,56 @@
+# Player build for Windows and Linux. Runs by hand (workflow_dispatch) or on a version tag (v*).
+# Each runner builds its own OS bundle, starts it with the practice model (--self-test), and only
+# then uploads it. A tag also attaches both archives to a GitHub release.
+name: release
+
+on:
+  workflow_dispatch:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.14"   # only runs build.py; the bundle carries its own runtimes
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "26"       # only builds the site; the bundle carries its own Node.js
+      - name: Build and self-test the bundle
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}  # higher API rate limit for the runtime lookup
+        run: python player/build.py --self-test
+      - uses: actions/upload-artifact@v4
+        with:
+          name: AI-Arcade-${{ runner.os }}
+          path: |
+            dist/*.zip
+            dist/*.tar.gz
+          if-no-files-found: error
+
+  publish:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: out
+          merge-multiple: true
+      - name: Attach the bundles to the release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh release create "$GITHUB_REF_NAME" out/* --repo "$GITHUB_REPOSITORY" --title "AI Arcade $GITHUB_REF_NAME" --notes "Player build for Windows and Linux. See README.txt inside."

@@ -1,0 +1,14 @@
+# Midnight Mansion virtual environment (its own; never shared with another service).
+# Versions verified installed and tested on 2026-12-04.
+fastapi==0.165.1
+uvicorn[standard]==0.55.0
+python-dotenv==1.2.4
+langchain-core==1.9.0
+langgraph==1.2.25
+langgraph-checkpoint==4.3.2
+langgraph-checkpoint-sqlite==3.1.3
+langchain-openai==1.8.6
+
+# tests
+pytest==9.2.0
+httpx==0.29.0

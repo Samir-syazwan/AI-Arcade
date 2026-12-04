@@ -1,0 +1,21 @@
+# Nothing private or bulky goes into an image.
+.env
+.env.*
+!.env.example
+**/.venv
+**/node_modules
+**/__pycache__
+**/.pytest_cache
+**/.nuxt
+**/.output
+**/runtime
+/data
+/gateway/data
+logs
+traces
+reports
+evals/results
+.git
+.github
+*.db
+*.pem

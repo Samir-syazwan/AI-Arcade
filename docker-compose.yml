@@ -1,0 +1,192 @@
+# AI Arcade, Developer build: the whole system with one command.
+#
+#   scripts/setup.ps1  (or scripts/setup.sh)   once: creates .env with fresh secrets if there is none
+#   docker compose up -d --build                then open http://localhost:3100
+#   docker compose down                         stop (data stays in the named volumes)
+#
+# Only the site (3100) and Mailpit's inbox page (8025) are published, both on 127.0.0.1.
+# The gateway, the three game services, PostgreSQL and Redis have no published ports.
+# Networks:
+#   edge  site + Mailpit UI (the only containers with published ports)
+#   app   site -> gateway -> game services. Not internal: a real model needs internet access.
+#   data  gateway -> PostgreSQL, Redis, Mailpit SMTP. Internal: no internet in or out.
+# No privileged containers, no Docker socket, no host networking, no bind mounts: named volumes only.
+#
+# Settings come from .env (compose reads it for the ${...} values below). LLM_PROVIDER defaults to
+# fake, the free practice model; set LLM_PROVIDER=real plus LLM_MODEL and LLM_API_KEY for the real one.
+
+name: ai-arcade
+
+x-python: &python
+  restart: unless-stopped
+  read_only: true
+  tmpfs: ["/tmp:uid=10001,gid=10001,mode=0700", "/home/arcade:uid=10001,gid=10001,mode=0700"]
+  security_opt: [no-new-privileges:true]
+  cap_drop: [ALL]
+  logging:
+    driver: json-file
+    options: {max-size: "10m", max-file: "5"}  # log rotation for container stdout
+
+x-game-env: &game-env
+  LLM_PROVIDER: ${LLM_PROVIDER:-fake}
+  FAKE_MODE: ${FAKE_MODE:-ok}
+  LLM_MODEL: ${LLM_MODEL:-}
+  LLM_API_KEY: ${LLM_API_KEY:-}
+  LLM_BASE_URL: ${LLM_BASE_URL:-}
+  LLM_TIMEOUT_SECONDS: ${LLM_TIMEOUT_SECONDS:-30}
+  LLM_MAX_RETRIES: ${LLM_MAX_RETRIES:-1}
+  PRICE_INPUT_PER_M: ${PRICE_INPUT_PER_M:-0}
+  PRICE_OUTPUT_PER_M: ${PRICE_OUTPUT_PER_M:-0}
+  INTERNAL_SECRET: ${INTERNAL_SECRET:?Set INTERNAL_SECRET in .env (run scripts/setup)}
+  LOG_LEVEL: ${LOG_LEVEL:-INFO}
+  CREWAI_STORAGE_DIR: /tmp/crewai
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-arcade}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env (run scripts/setup)}
+      POSTGRES_DB: ${POSTGRES_DB:-arcade}
+    volumes: [pgdata:/var/lib/postgresql/data]
+    networks: [data]
+    security_opt: [no-new-privileges:true]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  redis:
+    image: redis:8-alpine
+    restart: unless-stopped
+    command: ["redis-server", "--save", "", "--appendonly", "no"]  # rate-limit windows only; nothing to keep
+    networks: [data]
+    read_only: true
+    security_opt: [no-new-privileges:true]
+    cap_drop: [ALL]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  mailpit:
+    image: axllent/mailpit:v1.27
+    restart: unless-stopped
+    networks: [data, edge]
+    ports: ["127.0.0.1:8025:8025"]   # the inbox page, for password-reset mails while developing
+    security_opt: [no-new-privileges:true]
+    healthcheck:
+      test: ["CMD", "/mailpit", "readyz"]
+      interval: 10s
+      timeout: 3s
+      retries: 10
+
+  mystery:
+    <<: *python
+    build: {context: ., dockerfile: docker/python.Dockerfile, args: {SERVICE: mystery, PYTHON_VERSION: "3.14"}}
+    environment:
+      <<: *game-env
+      MYSTERY_DB: /data/mystery.db
+    volumes: [mystery-data:/data]
+    networks: [app]
+    healthcheck: &health
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=3)"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 20s
+
+  kitchen:
+    <<: *python
+    build: {context: ., dockerfile: docker/python.Dockerfile, args: {SERVICE: kitchen, PYTHON_VERSION: "3.13"}}
+    environment:
+      <<: *game-env
+      KITCHEN_DB: /data/kitchen.db
+    volumes: [kitchen-data:/data]
+    networks: [app]
+    healthcheck: *health
+
+  quiz:
+    <<: *python
+    build: {context: ., dockerfile: docker/python.Dockerfile, args: {SERVICE: quiz, PYTHON_VERSION: "3.13"}}
+    environment: *game-env
+    networks: [app]
+    healthcheck: *health
+
+  gateway:
+    <<: *python
+    build:
+      context: .
+      dockerfile: docker/python.Dockerfile
+      args: {SERVICE: gateway, PYTHON_VERSION: "3.14", REQUIREMENTS: gateway/requirements.txt}
+    environment:
+      APP_ENV: ${APP_ENV:-development}
+      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-arcade}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-arcade}
+      JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET in .env (run scripts/setup)}
+      INTERNAL_SECRET: ${INTERNAL_SECRET}
+      RATE_LIMIT_BACKEND: redis
+      REDIS_URL: redis://redis:6379/0
+      TRUSTED_PROXIES: 172.30.0.10        # the site container (fixed address below)
+      ALLOWED_ORIGINS: ${ALLOWED_ORIGINS:-http://localhost:3100}
+      SITE_URL: ${SITE_URL:-http://localhost:3100}
+      COOKIE_SECURE: ${COOKIE_SECURE:-false}
+      DAILY_MODEL_ACTIONS: ${DAILY_MODEL_ACTIONS:-300}
+      MYSTERY_URL: http://mystery:8000
+      KITCHEN_URL: http://kitchen:8000
+      QUIZ_URL: http://quiz:8000
+      MAIL_BACKEND: ${MAIL_BACKEND:-smtp}
+      MAIL_HOST: ${MAIL_HOST:-mailpit}
+      MAIL_PORT: ${MAIL_PORT:-1025}
+      MAIL_USERNAME: ${MAIL_USERNAME:-}
+      MAIL_PASSWORD: ${MAIL_PASSWORD:-}
+      MAIL_USE_TLS: ${MAIL_USE_TLS:-false}
+      LOG_LEVEL: ${LOG_LEVEL:-INFO}
+    networks: [app, data]
+    depends_on:
+      postgres: {condition: service_healthy}
+      redis: {condition: service_healthy}
+      mystery: {condition: service_healthy}
+      kitchen: {condition: service_healthy}
+      quiz: {condition: service_healthy}
+    healthcheck:
+      <<: *health
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/health', timeout=3)"]
+
+  frontend:
+    build: {context: ., dockerfile: docker/frontend.Dockerfile}
+    restart: unless-stopped
+    environment:
+      NUXT_GATEWAY_URL: http://gateway:8000
+      NUXT_TRUSTED_PROXIES: ""
+    ports: ["127.0.0.1:${FRONTEND_PORT:-3100}:3100"]
+    networks:
+      edge: {}
+      app: {ipv4_address: 172.30.0.10}
+    read_only: true
+    tmpfs: [/tmp]
+    security_opt: [no-new-privileges:true]
+    cap_drop: [ALL]
+    depends_on:
+      gateway: {condition: service_healthy}
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3100/').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 15s
+
+networks:
+  edge: {}
+  app:
+    ipam:
+      config: [{subnet: 172.30.0.0/24}]
+  data:
+    internal: true
+
+volumes:
+  pgdata:
+  mystery-data:
+  kitchen-data:
