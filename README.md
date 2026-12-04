@@ -134,19 +134,21 @@ score from a page.
 The cost report measures 20 games of each game with fixed scenarios, after one warm-up game that is not counted
 (`python report.py --runs 20`, see [PRODUCTION.md](PRODUCTION.md)).
 
-> **No real-model benchmark has been run yet.** It makes paid model calls and is waiting for approval. The numbers
-> below come from the **practice run** (`reports/practice/`, 60 games, 780 calls, 0 errors). The practice model
-> counts about four characters per token of the real prompts and replies. The costs are what those counts would cost
-> at the configured prices ($0.05 input / $0.25 output per million tokens). They are **not** a measured real-model
-> cost. This section will be replaced with the real `reports/cost_report_<date>.md` numbers once that run is
-> approved.
+Measured on **4 December 2026** with the real model **gpt-6-luna** at $0.10 input / $0.50 output per million
+tokens: 60 counted games, 831 model calls, **0 errors, 0 retries**. Full report:
+[reports/cost_report_2026-12-04.md](reports/cost_report_2026-12-04.md) (raw rows in the `.csv`, numbers in
+[reports/summary.json](reports/summary.json)).
 
-| Game | Model calls per game | Estimated cost per game (practice token counts) |
-|---|---|---|
-| Midnight Mansion | 5 | $0.000082 |
-| Fridge Wars | 4 | $0.000087 |
-| Quiz Showdown | 30 | $0.000294 |
-| All three, per 1,000 games (mixed evenly) | | $0.154 |
+| Game | Model calls per game | Average cost per game | Most expensive game | Whole game, average (p95) | Player waits per action, p50 (p95) |
+|---|---|---|---|---|---|
+| Midnight Mansion | 5 | **$0.000388** | $0.000447 | 9.0 s (10.1 s) | 1.5 s (2.5 s) |
+| Fridge Wars | 6.55 (max 10, with redos) | **$0.000800** | $0.001298 | 16.7 s (26.1 s) | 18.5 s (26.4 s) for the whole cook |
+| Quiz Showdown | 30 | **$0.001196** | $0.001227 | 22.0 s (29.8 s) | 1.5 s (5.6 s) |
+| **Average game** | 13.85 | **$0.000795** | | 15.9 s (26.1 s) | 1.6 s (9.0 s) |
+
+**Estimated cost: $0.08 per 100 games, $0.79 per 1,000 games** (an even mix of the three games). The costliest
+single step is Fridge Wars' `recipe` (14.4% of all cost: long replies). Quiz Showdown costs the most per game
+because each of its 5 rounds makes 6 calls (writer, fact checker, host and three contestants).
 
 Every game also has a hard spending cap, so a misbehaving model cannot run up a bill:
 
@@ -160,8 +162,9 @@ There is also a limit of 300 model-using actions per player per day.
 
 ## 7. Limitations
 
-- **Real-model results are pending.** The real cost report and the real-model eval run need approval for paid
-  calls. All tests and the eval gate pass on the practice model.
+- **Real-model eval run not done.** The cost report ran on the real model (section 6); the eval gate has only run
+  on the practice model (`python evals/run.py --model real --judge` makes paid calls). The report's "one change,
+  re-tested" comparison has not been run yet.
 - **Player bundles not built yet.** See section 1.
 - **Player build runs in one process with in-memory rate limits.** That is fine for one person on one computer. The
   developer build uses Redis, shared by all workers.

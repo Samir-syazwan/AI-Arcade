@@ -3,7 +3,7 @@
 Mapped to `STUDENT_BRIEF.md` (section numbers in brackets). Status: ✅ done and verified · 🟡 in progress / partly done · ⬜ pending · ⛔ blocked.
 A box is ticked only when its acceptance check has actually run and passed.
 
-_Last updated: 2026-12-04 (Phases 1–18 worked through; real-model runs, player bundles and the network capture still pending: see Blockers)_
+_Last updated: 2026-12-04 (Phases 1–20 worked through; real cost report and network capture done; real-model eval run and player bundles still pending: see Blockers)_
 
 ## Decisions taken (where the brief leaves a choice)
 
@@ -82,7 +82,7 @@ _Last updated: 2026-12-04 (Phases 1–18 worked through; real-model runs, player
 - ✅ `from_gateway` on every route (no/wrong secret or no player ID → 403)
 - ✅ Finished games expose `result {game_ref, outcome, points, effort}` for the gateway to record (Phase 9)
 - ✅ Confession exercise: forced "I confess" reply, accusing that suspect still loses — the confession is only text in `history`; `judge()` compares IDs with `solution.json` and never reads model output
-- ⬜ Real-model run (`LLM_PROVIDER=real`) — waits for your approval of paid calls
+- ✅ Real-model run: 21 full games on gpt-6-luna through `report.py` (2026-12-04), 0 errors
 - Real model adapter: `ChatOpenAI` on the endpoint resolved by `shared/model_providers.py` (Phase 20); `OPENAI_MODEL`/`OPENAI_API_KEY` accepted as fallbacks for `LLM_MODEL`/`LLM_API_KEY`
 
 ## Phase 5 — Fridge Wars (CrewAI) [3.2] — `services/kitchen/tests` (70 tests ✅)
@@ -102,7 +102,7 @@ _Last updated: 2026-12-04 (Phases 1–18 worked through; real-model runs, player
 - ✅ `from_gateway` on every route; other player's game = 404; `Cache-Control: no-store`
 - ✅ CrewAI telemetry/tracing disabled; flow console output suppressed (live run: stdout is JSON lines only, apart from uvicorn's start-up lines)
 - ✅ Served/refused games expose `result {game_ref, outcome, points=score, effort=redos}` for the gateway
-- ⬜ Real-model run — waits for your approval of paid calls
+- ✅ Real-model run: 21 full games on gpt-6-luna through `report.py` (2026-12-04), 0 errors
 
 ## Phase 6 — Quiz Showdown (Google ADK) [3.3] — `services/quiz/tests` (50 tests ✅)
 - ✅ `rules.py`: topic cleaning (pattern + instruction words refused), `shuffled` (2000-run fairness test: key follows its answer, every slot used evenly), `in_time` with grace, `score` (immutable, points only for the key)
@@ -118,7 +118,7 @@ _Last updated: 2026-12-04 (Phases 1–18 worked through; real-model runs, player
 - ✅ Model error / timeout / invalid output → 503, scoreboard and round number unchanged, round replayed
 - ✅ `adk web` loads `root_agent` (`cd services/quiz; adk web .` with PYTHONPATH set)
 - ✅ `from_gateway` on every route; other player's game = 404; finished game exposes `result {points, effort=rounds}`
-- ⬜ Real-model run — waits for your approval of paid calls
+- ✅ Real-model run: 21 full games on gpt-6-luna through `report.py` (2026-12-04), 0 errors
 - Note: quiz games are held in memory (restart ends open quizzes; finished results are read by the gateway as soon as the last answer returns)
 
 ## Phase 7 — Real model integration ⬜
@@ -188,7 +188,7 @@ _Last updated: 2026-12-04 (Phases 1–18 worked through; real-model runs, player
 - ✅ Fixed a pre-existing flaky test (`test_view_never_contains_secrets` matched "c1" inside the random game ID)
 - ✅ `HARNESS.md`: every section 6 row × game with proof, Phase 11 control matrix, one attack per game with before/after, known limits
 - ⬜ Phase 15 note: Docker images and the Player build must include `harness/` next to `shared/`
-## Phase 12 — Cost/latency report [7] 🟡 — `report.py`, `reporting/` (18 tests ✅); practice run done, **real run pending your approval**
+## Phase 12 — Cost/latency report [7] ✅ — `report.py`, `reporting/` (18 tests ✅); real run done 2026-12-04 on gpt-6-luna
 - ✅ `python report.py [--runs 20] [--yes] [--model fake|real] [--max-cost USD] [--games …] [--out DIR] [--compare old/summary.json --change "…"]`
 - ✅ Starts the three real services on free ports (fresh internal secret, throw-away SQLite, `RECORDER_FILE` per service); plays each fixed scenario over HTTP like the gateway: mystery 3 streamed interrogations + room search + file search + accuse/confirm; kitchen rice, eggs, spinach, garlic, onion; quiz 5 rounds on Space
 - ✅ One warm-up game per game first, not counted; 20 measured runs per game by default
@@ -197,6 +197,8 @@ _Last updated: 2026-12-04 (Phases 1–18 worked through; real-model runs, player
 - ✅ Every call comes from the services' own recorder (`shared/logs.py` → `shared/recorder.py`): game, step, start/end, tokens **from the model's reply**, model, outcome, retries; each run has its own player ID so calls are matched to runs exactly (unmatched count reported, 0 so far)
 - ✅ Prices from `.env` (`PRICE_INPUT_PER_M`, `PRICE_OUTPUT_PER_M`); `cost_usd` = tokens × price; CSV with fixed decimals
 - ✅ Outputs: `cost_report_<date>.csv` (exact brief columns, one row per call, warm-ups out), `summary.json` (brief 10.1 keys + `calls_max`, `retry_rate`, cost per 100/1,000), `cost_report_<date>.md` (the brief's table per game + whole arcade, player-action latency per action incl. first streamed word, cost per 100 and per 1,000 games, costliest step, before/after table for a tested change)
+- ✅ **Real run (2026-12-04, gpt-6-luna, $0.10/$0.50 per M):** 20 runs per game, 831 calls (873 with warm-ups), 0 errors, 0 retries, $0.0502 spent; $0.000795 per average game → $0.79 per 1,000 games. Independently recomputed from the CSV: every summary number matches (max relative difference 3e-7), every row's cost = tokens × price, runs 1–20 per game, no warm-up rows. README §6 updated
+- ⬜ "One change, re-tested" (`--compare reports/summary.json --change …`): not run yet (paid, ≈ $0.05)
 - ✅ Test recomputes every summary number from the CSV alone (as the grader will); live test on the practice model checks 2 runs per game, warm-up excluded, calls = expected, recompute matches
 - ✅ Practice run (free): `reports/practice/` — 60 games, 780 calls, 0 errors, 0 unmatched. Practice outputs never go to the hand-in path (ignored by git)
 - ⬜ Real benchmark: `python report.py --runs 20` with the real model — **paid**; needs your go-ahead (expected ≈ 819 calls incl. warm-ups; the limit stops it at $2.00 by default)
@@ -248,7 +250,7 @@ _Last updated: 2026-12-04 (Phases 1–18 worked through; real-model runs, player
 - ✅ `.github/workflows/release.yml`: windows-latest + ubuntu-latest build → bundle self-test → artifact; tag `v*` attaches both to a release (written, YAML-checked, not run)
 - ✅ 16 tests (`player/tests`): secrets round-trip/encryption, setup validation, escaping, saved secrets never shown, setup server token, process settings, port skipping, asset selection, checksum parsing, requirement filtering, dev-data exclusion
 - ⬜ Build and test the actual bundles: `python player/build.py --self-test` on Windows and on Linux (downloads ≈ 3 Python runtimes + Node, ~150 MB; needs your OK). Not claimed working until then
-## Phase 17 — Documentation [10] 🟡 (all files written; README cost section waits for the real benchmark)
+## Phase 17 — Documentation [10] ✅ (README cost section filled from the real report, 2026-12-04)
 - ✅ `README.md`: overview, player install (says plainly that no bundle is published yet), first-run setup page, how to play each game, leaderboard rules with reasons, troubleshooting, cost per game, limitations, document index
 - 🟡 README cost: shows the **practice** run's numbers, clearly labelled as estimates from practice token counts. The brief's "actual measured average cost per game" needs the paid real benchmark (Phase 12)
 - ✅ `DEVELOPING.md`: prerequisites, `.env` setup, folder map, dependency installation (one venv per framework), Docker and native start, every test command (paid runs marked), stopping (keep or wipe data), adding a game (10 steps + done-checklist), collaboration rules (fork/PR, branches, no push to `main`, tests + eval gate before each PR, never commit `.env`)
@@ -323,7 +325,8 @@ _Last updated: 2026-12-04 (Phases 1–18 worked through; real-model runs, player
 | quiz live | `uvicorn quiz.main:app` + curl, 5 rounds | 403 without secret, no key in open round, finished 50 pts, duplicate answer 409 |
 
 ## Blockers
-- ⛔ Real-model runs wait for your approval of paid calls: `python report.py --runs 20` (≈ 819 calls incl. warm-ups, stops at $2.00) and `python evals/run.py --model real --judge` (≈ 933 game calls + judge, stops at $2.00). `.env` now has `LLM_PROVIDER=real` (checked by name/value class only). These produce `reports/summary.json`, `reports/cost_report_<date>.*`, the README's real cost and `evals/results/<date>-real.json`
+- ✅ Real cost report run 2026-12-04 (see Phase 12)
+- ⛔ Real-model eval run waits for you (paid): `python evals/run.py --model real --judge` (≈ 933 game calls + judge, stops at $2.00). `.env` now has `LLM_PROVIDER=real` (checked by name/value class only). These produce `reports/summary.json`, `reports/cost_report_<date>.*`, the README's real cost and `evals/results/<date>-real.json`
 - ⛔ Player bundles: `python player/build.py --self-test` downloads CPython 3.14 + 3.13 builds and Node 26 (~150 MB, checksums verified) and needs your OK; Linux bundle must be built on Linux (or by `release.yml` on GitHub)
-- ⛔ `git init`, first commit and a GitHub remote need your go-ahead (CI and release workflows cannot run before that)
+- ✅ Pushed to https://github.com/Samir-syazwan/AI-Arcade (2026-12-04)
 - ✅ Wireshark HTTP-vs-HTTPS screenshots captured (`docs/security/`, SECURITY.md §2)
