@@ -22,15 +22,16 @@ There are two builds:
 
 ## 1. Install the player build
 
-> **Status:** the release builder (`player/build.py`) and the GitHub release workflow are written, and the launcher
-> passes its 12-step self-test on Windows. The finished Windows and Linux bundles have **not** been built and
-> tested yet, so no download is published yet. Until then, play with the developer build ([DEVELOPING.md](DEVELOPING.md)).
+> **Status:** published. Release [v1.0.0](https://github.com/Samir-syazwan/AI-Arcade/releases/tag/v1.0.0) has a
+> Windows and a Linux bundle. GitHub Actions built each one on its own system and ran the 12-step bundle self-test
+> before attaching it.
 
-When a release is published:
+1. Open the [Releases page](https://github.com/Samir-syazwan/AI-Arcade/releases/latest) and download the file for
+   your system:
+   - Windows: `AI-Arcade-windows-x64.zip` (about 520 MB)
+   - Linux: `AI-Arcade-linux-x64.tar.gz` (about 630 MB)
 
-1. Open the repository's **Releases** page and download the file for your system:
-   - Windows: `AI-Arcade-windows-x64.zip`
-   - Linux: `AI-Arcade-linux-x64.tar.gz`
+   The release page lists a SHA-256 checksum next to each file if you want to check the download.
 2. Unpack it anywhere you like, for example `Documents\AI-Arcade` or `~/ai-arcade`.
 3. Start it:
    - Windows: double-click **`AI-Arcade.cmd`**
@@ -175,7 +176,7 @@ There is also a limit of 300 model-using actions per player per day.
 
 - **Real-model eval run not done.** The cost report ran on the real model (section 6); the eval gate has only run
   on the practice model (`python evals/run.py --model real --judge` makes paid calls).
-- **Player bundles not built yet.** See section 1.
+- **Player bundles are not code-signed.** Windows SmartScreen may warn on first start (section 5).
 - **Player build runs in one process with in-memory rate limits.** That is fine for one person on one computer. The
   developer build uses Redis, shared by all workers.
 - **Open quizzes live in memory.** Restarting the quiz service ends quizzes that are still open; finished results are

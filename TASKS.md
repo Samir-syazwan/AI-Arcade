@@ -3,7 +3,7 @@
 Mapped to `STUDENT_BRIEF.md` (section numbers in brackets). Status: ✅ done and verified · 🟡 in progress / partly done · ⬜ pending · ⛔ blocked.
 A box is ticked only when its acceptance check has actually run and passed.
 
-_Last updated: 2026-12-04 (Phases 1–20 worked through; real cost report and network capture done; real-model eval run and player bundles still pending: see Blockers)_
+_Last updated: 2026-12-05 (Phases 1–20 done; player bundles published as release v1.0.0; only the optional paid real-model eval run is left: see Blockers)_
 
 ## Decisions taken (where the brief leaves a choice)
 
@@ -235,7 +235,7 @@ _Last updated: 2026-12-04 (Phases 1–20 worked through; real cost report and ne
 - ✅ Scripts: `setup` (creates `.env` with fresh secrets if missing; otherwise checks names only, never edits), `start`, `stop` (`-Wipe`/`--wipe` deletes volumes), `test` (`-Docker`/`--docker` adds the Docker smoke test); `.ps1` + `.sh`
 - ✅ Verified: images build; all 8 healthy; `scripts/docker_smoke.py` 20/20 (site, gateway via /api, register → login → /me, quiz round, mystery question, kitchen order with egg set aside, published-port audit); account survives `down`/`up`; password-reset mail arrives in Mailpit; containers run as non-root with read-only roots
 - ✅ Fixes found by the build: kitchen `requirements.txt` pinned `httpx==0.29.0` but crewai needs `~=0.28.1` (the venv really has 0.28.1) → corrected; `.dockerignore` no longer drops `services/mystery/data`
-## Phase 16 — Player build (Windows/Linux) [10] 🟡 (launcher verified in dev mode on Windows; bundle not built yet: needs runtime downloads)
+## Phase 16 — Player build (Windows/Linux) [10] ✅ (release v1.0.0: Windows and Linux bundles built and self-tested on GitHub Actions)
 - ✅ `player/launcher.py`: first-run setup page (127.0.0.1, one-time token): practice model or own API key, **Test key** (provider's free `/models` call, key never echoed), optional SMTP + app password; empty secret fields keep saved values; values HTML-escaped
 - ✅ Secure local storage: Windows DPAPI (current user); Linux 0600 file in 0700 folder. Player data outside the install folder (`%LOCALAPPDATA%\AIArcade`, `~/.local/share/ai-arcade`) → updates keep data
 - ✅ Starts mystery, kitchen, quiz, gateway (one process, in-memory rate limiter, SQLite) and the Nuxt site on 127.0.0.1 only; fresh `INTERNAL_SECRET` per launch; site gets no secrets; only listed host variables reach the services
@@ -248,11 +248,14 @@ _Last updated: 2026-12-04 (Phases 1–20 worked through; real cost report and ne
   - Re-verified: self-test 12/12, started from base Anaconda.
 - ✅ `python player/launcher.py --self-test --dev` → 12/12 (setup saved, secrets encrypted, 5 processes up, reset off, register, login, quiz + mystery start, loopback only, all stopped, DB in data folder)
 - ✅ `player/build.py`: python-build-standalone CPython 3.14 (core) + 3.13 (kitchen, quiz) and Node 26, each verified against the publisher's SHA-256 list; pip installs pinned run-time requirements (tests dropped); copies app code without tests/.env/db/logs; scans the bundle for developer data; writes `BUILD-INFO.json`, launchers (`AI-Arcade.cmd`, `ai-arcade`), README; zip / tar.gz; `--self-test` starts the finished bundle
-- ✅ `.github/workflows/release.yml`: windows-latest + ubuntu-latest build → bundle self-test → artifact; tag `v*` attaches both to a release (written, YAML-checked, not run)
+- ✅ Start / applications menu (brief 10: "open from the Start or applications menu"): each normal start adds or refreshes "AI Arcade" for the current user only (Windows `.lnk` in the Start menu Programs folder via WScript.Shell; Linux `~/.local/share/applications/ai-arcade.desktop`, Terminal=true), always pointing at the folder it was started from; `--no-menu` skips it; self-test and `--dev` never touch it (tests create a real shortcut in a temp folder)
+- ✅ Local Windows bundle built and self-tested 2026-12-05: 12/12. Found and fixed on the way: a local build copied developer `services/kitchen/traces/` (recorded prompts) into the bundle; `traces/` and `logs/` are now never copied and the bundle scan fails the build if any appear (test added)
+- ✅ First GitHub release build failed on both OSes: mystery answered 500 to every request because a clean install pulled the new opentelemetry-api 1.46.0, which breaks FastAPI 0.165.1's telemetry (`get_logger()` signature). Pinned opentelemetry to the tested versions in all four requirement files (resolver dry-run: core/kitchen 1.45.3, quiz 1.45.2). The self-test now prints each service's log when a check fails, which is how this was found
+- ✅ `.github/workflows/release.yml`: windows-latest + ubuntu-latest build → bundle self-test → artifact; tag `v*` attaches both to a release. Ran for tag `v1.0.0` on 2026-12-05: both builds passed the 12-step self-test and the release has `AI-Arcade-windows-x64.zip` (521 MB) and `AI-Arcade-linux-x64.tar.gz` (631 MB)
 - ✅ 16 tests (`player/tests`): secrets round-trip/encryption, setup validation, escaping, saved secrets never shown, setup server token, process settings, port skipping, asset selection, checksum parsing, requirement filtering, dev-data exclusion
-- ⬜ Build and test the actual bundles: `python player/build.py --self-test` on Windows and on Linux (downloads ≈ 3 Python runtimes + Node, ~150 MB; needs your OK). Not claimed working until then
+- ✅ Build and test the actual bundles on Windows and on Linux: done by `release.yml` (and locally on Windows), self-test 12/12 each
 ## Phase 17 — Documentation [10] ✅ (README cost section filled from the real report, 2026-12-04)
-- ✅ `README.md`: overview, player install (says plainly that no bundle is published yet), first-run setup page, how to play each game, leaderboard rules with reasons, troubleshooting, cost per game, limitations, document index
+- ✅ `README.md`: overview, player install (links release v1.0.0), first-run setup page, how to play each game, leaderboard rules with reasons, troubleshooting, cost per game, limitations, document index
 - 🟡 README cost: shows the **practice** run's numbers, clearly labelled as estimates from practice token counts. The brief's "actual measured average cost per game" needs the paid real benchmark (Phase 12)
 - ✅ `DEVELOPING.md`: prerequisites, `.env` setup, folder map, dependency installation (one venv per framework), Docker and native start, every test command (paid runs marked), stopping (keep or wipe data), adding a game (10 steps + done-checklist), collaboration rules (fork/PR, branches, no push to `main`, tests + eval gate before each PR, never commit `.env`)
 - ✅ `ARCHITECTURE.md`: Mermaid + text diagram, networks, service responsibilities, database tables, full endpoint list (checked against the code: body fields, limits, model-using routes), one click from browser to model and back, authentication flow, rate-limit flow with every rule, frontend↔backend integration, internal communication, failure table with the exact messages players see
@@ -327,7 +330,6 @@ _Last updated: 2026-12-04 (Phases 1–20 worked through; real cost report and ne
 
 ## Blockers
 - ✅ Real cost report run 2026-12-04 (see Phase 12)
-- ⛔ Real-model eval run waits for you (paid): `python evals/run.py --model real --judge` (≈ 933 game calls + judge, stops at $2.00). `.env` now has `LLM_PROVIDER=real` (checked by name/value class only). These produce `reports/summary.json`, `reports/cost_report_<date>.*`, the README's real cost and `evals/results/<date>-real.json`
-- ⛔ Player bundles: `python player/build.py --self-test` downloads CPython 3.14 + 3.13 builds and Node 26 (~150 MB, checksums verified) and needs your OK; Linux bundle must be built on Linux (or by `release.yml` on GitHub)
+- ⛔ Real-model eval run waits for you (paid): `python evals/run.py --model real --judge` (≈ 933 game calls + judge, stops at $2.00). `.env` now has `LLM_PROVIDER=real` (checked by name/value class only). It writes `evals/results/<date>-real.json` (the real cost report is already done)
 - ✅ Pushed to https://github.com/Samir-syazwan/AI-Arcade (2026-12-04)
 - ✅ Wireshark HTTP-vs-HTTPS screenshots captured (`docs/security/`, SECURITY.md §2)
