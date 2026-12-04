@@ -42,6 +42,12 @@ reports/*
 !reports/summary.json
 !reports/cost_report_*.csv
 !reports/cost_report_*.md
+# the re-run that tests one cost change (report.py --compare --out reports/variant)
+!reports/variant/
+reports/variant/*
+!reports/variant/summary.json
+!reports/variant/cost_report_*.csv
+!reports/variant/cost_report_*.md
 
 # --- eval results: dated run files are submitted, scratch is not ---
 evals/results/scratch/

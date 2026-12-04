@@ -153,7 +153,8 @@ def main(argv: list[str] | None = None) -> int:
         return 1
 
     started = datetime.now().isoformat(timespec="seconds")
-    with tempfile.TemporaryDirectory(prefix="arcade-report-") as tmp:
+    # ignore_cleanup_errors: a throw-away database still locked for a moment must never cost a finished report.
+    with tempfile.TemporaryDirectory(prefix="arcade-report-", ignore_cleanup_errors=True) as tmp:
         services = Services(args.games, Path(tmp), practice)
         missing = services.missing()
         if missing:

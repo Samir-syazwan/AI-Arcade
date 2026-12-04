@@ -116,7 +116,12 @@ class Services:
     def stop(self) -> None:
         for proc in self.procs.values():
             if proc.poll() is None:
-                proc.terminate()
+                if os.name == "nt":
+                    # A venv's python.exe is a launcher that starts the real interpreter as a child; terminate()
+                    # would stop only the launcher and leave the child holding its database open. Stop the tree.
+                    subprocess.run(["taskkill", "/PID", str(proc.pid), "/T", "/F"], capture_output=True, check=False)
+                else:
+                    proc.terminate()
         for proc in self.procs.values():
             try:
                 proc.wait(10)

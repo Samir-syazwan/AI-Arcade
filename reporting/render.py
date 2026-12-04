@@ -144,12 +144,15 @@ def write_markdown(path: Path, *, summary: dict, rows: list[dict], runs: list, p
         L += [f"Change tested: {change or '(not described)'}", "",
               "Re-run with the change against the previous summary (`--compare`):", "",
               "| Game | Measure | Before | After | Change |", "|---|---|---|---|---|"]
-        for g in played + ["arcade"]:
+        # The whole-arcade row only means something when the same games were played both times.
+        whole = ["arcade"] if all(g in played for g in GAMES if g in compare) else []
+        for g in played + whole:
             if g not in compare:
                 continue
             for key, label, fmt in [("calls_avg", "calls per game", lambda v: f"{v:.2f}"),
                                     ("latency_call_p50", "call p50", _s), ("latency_game_avg", "game latency", _s),
                                     ("tokens_in_avg", "input tokens per game", lambda v: f"{v:.0f}"),
+                                    ("tokens_out_avg", "output tokens per game", lambda v: f"{v:.0f}"),
                                     ("cost_game_avg", "cost per game", _usd)]:
                 before, after = compare[g][key], summary[g][key]
                 delta = f"{(after - before) / before * 100:+.1f}%" if before else "n/a"

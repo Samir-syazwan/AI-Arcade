@@ -106,8 +106,26 @@ The most expensive step is **Fridge Wars → `recipe`**: 14.4% of all cost (37 c
 
 ## One change to cut cost or latency
 
-Not tested yet: a change is chosen from the real run's costliest step above and checked by re-running with
-`--compare <previous summary.json> --change "<what changed>"`, which adds a before/after table here.
+Tested on 2026-12-05 (added to this report by hand after the re-run; full re-run in
+[variant/cost_report_2026-12-05.md](variant/cost_report_2026-12-05.md), raw rows in its `.csv`):
+
+**Change:** the costliest step is Fridge Wars `recipe`, so the chef was asked for a short recipe (at most 6
+one-sentence steps). Re-run: `python report.py --runs 20 --games kitchen --compare reports/summary.json --change "..." --out reports/variant`.
+
+| Fridge Wars, 20 games each | Before | After | Change |
+|---|---|---|---|
+| Model calls per game | 6.55 | 8.20 | +25.2% |
+| Output tokens per `recipe` call | 326.5 | 331.9 | +1.7% |
+| Games that needed all 3 cooking attempts | 2 | 9 | |
+| Whole game, average | 16.7 s | 26.2 s | +56.2% |
+| Cost per game | $0.000800 | $0.000991 | +23.9% |
+
+**Result: the change made Fridge Wars more expensive and slower, so it was reverted.** The model did not write
+shorter recipes (output per `recipe` call stayed about 330 tokens), but the critic scored the short-style recipes
+lower, so more dishes needed a second or third attempt, and every attempt costs a chef, nutritionist and critic call.
+Lesson: in Fridge Wars the number of redos drives cost, not the length of one reply. The next change worth testing
+is one that keeps quality while saving calls, for example letting the chef also write the calorie estimate and tip
+(one call instead of two per attempt), measured the same way.
 
 ## How the numbers are made
 

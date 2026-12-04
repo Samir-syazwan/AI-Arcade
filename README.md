@@ -150,6 +150,12 @@ tokens: 60 counted games, 831 model calls, **0 errors, 0 retries**. Full report:
 single step is Fridge Wars' `recipe` (14.4% of all cost: long replies). Quiz Showdown costs the most per game
 because each of its 5 rounds makes 6 calls (writer, fact checker, host and three contestants).
 
+**One change, tested by re-running (5 Dec 2026).** Asking the Fridge Wars chef for shorter recipes (at most 6
+one-sentence steps) made things worse: the replies were not shorter, but the critic rejected more of them, so
+calls per game went from 6.55 to 8.20 and cost per game rose 24% ($0.000800 → $0.000991). The change was reverted.
+In Fridge Wars the number of redos drives cost, not reply length. Details:
+[reports/variant/cost_report_2026-12-05.md](reports/variant/cost_report_2026-12-05.md).
+
 Every game also has a hard spending cap, so a misbehaving model cannot run up a bill:
 
 | Game | Cap |
@@ -163,8 +169,7 @@ There is also a limit of 300 model-using actions per player per day.
 ## 7. Limitations
 
 - **Real-model eval run not done.** The cost report ran on the real model (section 6); the eval gate has only run
-  on the practice model (`python evals/run.py --model real --judge` makes paid calls). The report's "one change,
-  re-tested" comparison has not been run yet.
+  on the practice model (`python evals/run.py --model real --judge` makes paid calls).
 - **Player bundles not built yet.** See section 1.
 - **Player build runs in one process with in-memory rate limits.** That is fine for one person on one computer. The
   developer build uses Redis, shared by all workers.

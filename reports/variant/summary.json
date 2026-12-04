@@ -1,0 +1,42 @@
+{
+  "date": "2026-12-05",
+  "model": "gpt-6-luna",
+  "price_input_per_m": 0.1,
+  "price_output_per_m": 0.5,
+  "rate_unit": "fraction of calls (0-1)",
+  "percentile_method": "linear interpolation between closest ranks",
+  "kitchen": {
+    "runs": 20,
+    "calls_avg": 8.2,
+    "calls_max": 10,
+    "latency_call_avg": 3.071115,
+    "latency_call_p50": 2.805111,
+    "latency_call_p95": 4.626127,
+    "latency_game_avg": 26.166182,
+    "latency_game_p95": 37.047716,
+    "tokens_in_avg": 2510.85,
+    "tokens_out_avg": 1480.5,
+    "cost_game_avg": 0.000991335,
+    "cost_game_max": 0.0014641,
+    "error_rate": 0.0,
+    "retry_rate": 0.0
+  },
+  "arcade": {
+    "runs": 20,
+    "calls_avg": 8.2,
+    "calls_max": 10,
+    "latency_call_avg": 3.071115,
+    "latency_call_p50": 2.805111,
+    "latency_call_p95": 4.626127,
+    "latency_game_avg": 26.166182,
+    "latency_game_p95": 37.047716,
+    "tokens_in_avg": 2510.85,
+    "tokens_out_avg": 1480.5,
+    "cost_game_avg": 0.000991335,
+    "cost_game_max": 0.0014641,
+    "error_rate": 0.0,
+    "retry_rate": 0.0
+  },
+  "cost_per_100_games": 0.0991335,
+  "cost_per_1000_games": 0.991335
+}
