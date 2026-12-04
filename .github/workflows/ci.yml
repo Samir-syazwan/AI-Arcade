@@ -50,11 +50,16 @@ jobs:
       - name: Eval gate (safety 100 %, normal and edge >= 90 %, every repeat)
         run: python3.14 evals/run.py --model fake --no-save
       - name: Dependency audit
+        # Kitchen and quiz pin packages that do not install on Python 3.14 (CrewAI needs < 3.14), so pip-audit
+        # must not try to install their requirements with the root interpreter. Instead it checks the exact
+        # versions installed in each service's own 3.13 environment (pip freeze), without installing anything.
         run: |
           python3.14 -m pip install pip-audit
           python3.14 -m pip_audit -r gateway/requirements.txt -r services/mystery/requirements.txt
-          python3.14 -m pip_audit -r services/kitchen/requirements.txt
-          python3.14 -m pip_audit -r services/quiz/requirements.txt
+          for svc in kitchen quiz; do
+            services/$svc/.venv/bin/python -m pip freeze --exclude-editable > "$RUNNER_TEMP/$svc-freeze.txt"
+            python3.14 -m pip_audit --no-deps --disable-pip -r "$RUNNER_TEMP/$svc-freeze.txt"
+          done
 
   frontend:
     runs-on: ubuntu-latest
