@@ -123,6 +123,11 @@ class Layout:
             self.site = install / "site" / "server" / "index.mjs"
             self.code = self.root
 
+    @property
+    def install(self) -> Path:
+        """The unpacked bundle folder (where AI-Arcade.cmd / ai-arcade live)."""
+        return self.root.parent
+
     def missing(self) -> list[str]:
         gone = [str(p) for p in (self.core_py, self.kitchen_py, self.quiz_py, self.node, self.site) if not p.exists()]
         if not gone and self.dev and not has_modules(self.core_py):
@@ -656,6 +661,50 @@ def _only_loopback(port: int) -> bool:
 
 
 # ---------------------------------------------------------------------------
+# Start / applications menu entry
+# ---------------------------------------------------------------------------
+# The bundle is unpacked, not installed by an installer, so the launcher adds its own menu entry on each normal
+# start. It always points at the folder it was started from, so moving or replacing the folder keeps it working.
+# Only the current user's menu is touched (no admin rights). --no-menu skips it; self-tests and --dev never do it.
+def menu_entry_path() -> Path:
+    if WINDOWS:
+        base = Path(os.environ.get("APPDATA") or Path.home() / "AppData" / "Roaming")
+        return base / "Microsoft" / "Windows" / "Start Menu" / "Programs" / f"{APP_NAME}.lnk"
+    base = Path(os.environ.get("XDG_DATA_HOME") or Path.home() / ".local" / "share")
+    return base / "applications" / "ai-arcade.desktop"
+
+
+def desktop_entry(install: Path) -> str:
+    """Linux applications-menu entry. Terminal=true: closing that window stops the games, as on Windows."""
+    exe = str(install / "ai-arcade").replace("\\", "\\\\").replace('"', '\\"')
+    return ("[Desktop Entry]\nType=Application\nName=AI Arcade\n"
+            "Comment=Three AI games: Midnight Mansion, Fridge Wars, Quiz Showdown\n"
+            f'Exec="{exe}"\nTerminal=true\nCategories=Game;\n')
+
+
+def add_menu_entry(install: Path) -> str | None:
+    """Create or refresh the menu entry. Returns a problem in words, or None when it worked."""
+    path = menu_entry_path()
+    try:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        if not WINDOWS:
+            path.write_text(desktop_entry(install), encoding="utf-8")
+            path.chmod(0o755)
+            return None
+        # Paths go in through the environment, never pasted into the PowerShell text.
+        script = ("$s=(New-Object -ComObject WScript.Shell).CreateShortcut($env:ARCADE_LNK);"
+                  "$s.TargetPath=$env:ARCADE_TARGET;$s.WorkingDirectory=$env:ARCADE_DIR;"
+                  "$s.Description='Three AI games';$s.Save()")
+        env = {**os.environ, "ARCADE_LNK": str(path), "ARCADE_TARGET": str(install / "AI-Arcade.cmd"),
+               "ARCADE_DIR": str(install)}
+        r = subprocess.run(["powershell", "-NoProfile", "-NonInteractive", "-Command", script],
+                           env=env, capture_output=True, timeout=30, check=False)
+        return None if r.returncode == 0 and path.exists() else "Windows did not create the shortcut."
+    except (OSError, subprocess.SubprocessError) as exc:
+        return f"{type(exc).__name__}"
+
+
+# ---------------------------------------------------------------------------
 # Main
 # ---------------------------------------------------------------------------
 def main(argv: list[str] | None = None) -> int:
@@ -664,6 +713,7 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--setup", action="store_true", help="open the setup page again (change key or email)")
     p.add_argument("--no-browser", action="store_true", help="do not open the browser")
     p.add_argument("--self-test", action="store_true", help="start with the practice model in a temporary folder, check, stop")
+    p.add_argument("--no-menu", action="store_true", help="do not add AI Arcade to the Start / applications menu")
     args = p.parse_args(argv)
     layout = Layout(args.dev)
     missing = layout.missing()
@@ -672,6 +722,11 @@ def main(argv: list[str] | None = None) -> int:
         return 2
     if args.self_test:
         return self_test(layout)
+    if not args.dev and not args.no_menu:
+        problem = add_menu_entry(layout.install)
+        where = "Start menu" if WINDOWS else "applications menu"
+        print(f"Could not add {APP_NAME} to the {where} ({problem}); start it from this folder instead." if problem
+              else f"{APP_NAME} is in your {where}.")
 
     data = data_dir()
     store = Store(data)

@@ -35,6 +35,10 @@ When a release is published:
 3. Start it:
    - Windows: double-click **`AI-Arcade.cmd`**
    - Linux: run `./ai-arcade`
+4. From then on, open it from the **Start menu** (Windows: "AI Arcade") or your **applications menu** (Linux,
+   under Games). The first start adds that entry for your user only (no admin rights). It always points at the
+   folder you started it from, so moving the folder and starting it once again updates it. Add `--no-menu` to
+   start without touching the menu.
 
 You do not need Python, Node.js, Docker or a terminal. Python and Node.js come inside the folder.
 
@@ -60,7 +64,8 @@ To change settings later, run `AI-Arcade.cmd --setup` (Windows) or `./ai-arcade 
 
 Your data (accounts, games, leaderboards, settings, logs) lives in `%LOCALAPPDATA%\AIArcade` on Windows or
 `~/.local/share/ai-arcade` on Linux, not in the install folder. To update, replace the install folder with the new
-version and your data stays. To remove everything, delete both folders.
+version and your data stays. To remove everything, delete both folders and the menu entry (Windows: the
+"AI Arcade" shortcut in the Start menu folder; Linux: `~/.local/share/applications/ai-arcade.desktop`).
 
 ## 3. How to play
 

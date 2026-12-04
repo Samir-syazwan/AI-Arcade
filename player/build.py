@@ -50,7 +50,8 @@ REQUIREMENTS = {
 }
 TEST_ONLY = re.compile(r"^(pytest|fakeredis)\b", re.I)
 APP_DIRS = ["shared", "harness", "gateway", "services/mystery", "services/kitchen", "services/quiz"]
-EXCLUDE_NAMES = {"tests", "__pycache__", ".venv", "runtime", ".pytest_cache", "node_modules"}
+# traces/ and logs/ hold recorded prompts, replies and log lines from developer runs: never shipped.
+EXCLUDE_NAMES = {"tests", "__pycache__", ".venv", "runtime", ".pytest_cache", "node_modules", "traces", "logs"}
 EXCLUDE_SUFFIXES = {".db", ".db-wal", ".db-shm", ".log", ".pyc", ".pem"}
 EXCLUDE_FILES = {".env", "pytest.ini"}
 
@@ -241,13 +242,15 @@ def build_site(skip: bool) -> Path:
 
 
 def scan_for_dev_data(out: Path) -> list[str]:
-    """Anything that must never ship: env files, databases, keys, logs."""
+    """Anything that must never ship: env files, databases, keys, logs, traces of developer runs."""
     bad = []
     for p in out.rglob("*"):
-        if p.is_file() and (p.name == ".env" or p.suffix in {".db", ".pem", ".log"} or p.name.startswith(".env.")):
-            if "site-packages" in p.parts or "node_modules" in p.parts:
-                continue  # third-party package files (e.g. test certificates shipped by a library)
-            bad.append(str(p.relative_to(out)))
+        if not p.is_file() or "site-packages" in p.parts or "node_modules" in p.parts:
+            continue  # third-party package files (e.g. test certificates shipped by a library)
+        rel = p.relative_to(out)
+        dev_folder = "app" in rel.parts and ({"traces", "logs"} & set(rel.parts))
+        if p.name == ".env" or p.suffix in {".db", ".pem", ".log"} or p.name.startswith(".env.") or dev_folder:
+            bad.append(str(rel))
     return bad
 
 

@@ -195,3 +195,41 @@ def test_setup_offers_every_model_service_and_saves_the_choice(tmp_path):
     assert ok and store.load_config()["model"]["vendor"] == "ollama"
     assert L.apply_setup(store, {"provider": "real", "vendor": "anthropic", "model": "claude-haiku-5-5"})[0] is False
     assert L.test_key("real", "m", "", "", vendor="compatible")[0] is False
+
+
+def test_menu_entry_points_at_the_install_folder(tmp_path, monkeypatch):
+    """The bundle adds itself to the current user's Start / applications menu (brief section 10)."""
+    monkeypatch.setenv("APPDATA", str(tmp_path))
+    monkeypatch.setenv("XDG_DATA_HOME", str(tmp_path))
+    install = tmp_path / "AI Arcade folder"
+    install.mkdir()
+    assert L.add_menu_entry(install) is None
+    entry = L.menu_entry_path()
+    assert entry.exists() and tmp_path in entry.parents
+    if L.WINDOWS:
+        assert entry.name == "AI Arcade.lnk"
+    else:
+        text = entry.read_text()
+        assert f'Exec="{install / "ai-arcade"}"' in text and "Terminal=true" in text
+
+
+def test_self_test_and_dev_never_touch_the_menu():
+    import inspect
+    src = inspect.getsource(L.main)
+    assert src.index("return self_test(layout)") < src.index("add_menu_entry")
+    assert "not args.dev and not args.no_menu" in src
+
+
+def test_developer_traces_and_logs_never_ship(tmp_path):
+    """A local build once copied services/kitchen/traces (recorded prompts) into the bundle."""
+    src = tmp_path / "src"
+    for f in ["main.py", "traces/kitchen/run.jsonl", "logs/kitchen.jsonl", "data/case.json"]:
+        (src / f).parent.mkdir(parents=True, exist_ok=True)
+        (src / f).write_text("x")
+    dest = tmp_path / "out" / "app" / "services" / "kitchen"
+    build.copy_tree(src, dest)
+    shipped = sorted(str(p.relative_to(dest)).replace("\\", "/") for p in dest.rglob("*") if p.is_file())
+    assert shipped == ["data/case.json", "main.py"]
+    (dest / "traces").mkdir()
+    (dest / "traces" / "leak.jsonl").write_text("x")
+    assert build.scan_for_dev_data(tmp_path / "out") == [str(Path("app/services/kitchen/traces/leak.jsonl"))]

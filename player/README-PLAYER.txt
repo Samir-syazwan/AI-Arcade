@@ -7,6 +7,8 @@ show) and Quiz Showdown (quiz). Nothing else to install: Python and Node.js are 
 START
   Windows: double-click AI-Arcade.cmd
   Linux:   ./ai-arcade
+The first start also adds "AI Arcade" to your Start menu (Windows) or applications
+menu (Linux), so afterwards you can open it from there. (--no-menu skips this.)
 
 The first start opens a setup page in your browser:
   * Practice model: free, no key, fixed answers. Good for trying the games.
