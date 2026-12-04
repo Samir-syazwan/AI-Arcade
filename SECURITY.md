@@ -73,18 +73,33 @@ admin API, hop-by-hop headers). If Caddy is used later, pin 2.11.9 or newer and 
 Windows' own TLS (Schannel) cannot check revocation for a local CA without a CRL, so curl ran with
 `--ssl-revoke-best-effort`; the certificate chain itself was still verified against our root.
 
-### TODO (you): the network capture
+### The network capture (done 4 Dec 2026, Wireshark + Npcap on the loopback adapter)
 
-The brief asks for proof that the password is readable over HTTP and not over HTTPS. Only you can
-capture this; no screenshot here was made up.
+The brief asks for proof that the password is readable over HTTP and not over HTTPS. Both screenshots
+below are real captures of a sign-in with a throwaway demo account, shown with *Follow → TCP Stream*:
 
-1. Install Wireshark (with **Npcap**, tick "Support loopback traffic").
-2. Capture on **Adapter for loopback traffic capture**, filter `tcp.port == 3100`.
-3. **HTTP:** run the app without TLS (in `frontend/`: `$env:PORT=3100; npm run preview`, with the gateway's `COOKIE_SECURE=false`),
-   sign in at `http://localhost:3100` with a test account. Find `POST /api/auth/login` → *Follow → HTTP Stream*:
+- **HTTP** (`scripts\dev.ps1`): `POST /api/auth/login` and the body `{"email":"demo@example.test","password":"Demo-123"}`
+  are readable as plain text. (The demo account was not registered, so the gateway answered `401`; the
+  point is that the password crossed the network readable.) One line was blacked out afterwards: the
+  browser's `Cookie:` header, which carried cookies of other apps running on `localhost` (browsers share
+  cookies across ports), not part of the arcade.
+- **HTTPS** (`scripts\dev.ps1 -Https`): the same stream is only TLS 1.3 encrypted bytes; no request
+  line, email or password can be read. *Follow → TLS Stream* refuses, because Wireshark has no keys.
+
+How to repeat it:
+
+1. Install Wireshark from https://www.wireshark.org/download.html. In the installer keep **Npcap** ticked,
+   with "Support loopback traffic" on.
+2. Open Wireshark, double-click **Adapter for loopback traffic capture**, and type the display filter
+   `tcp.port == 3100`.
+3. **HTTP:** `powershell -ExecutionPolicy Bypass -File scripts\dev.ps1`, open `http://localhost:3100`, sign in
+   with a test account. In Wireshark find `POST /api/auth/login`, right-click → *Follow → HTTP Stream*:
    the password is readable. Screenshot → `docs/security/wireshark-http.png`.
-4. **HTTPS:** run `npm run start:https`, sign in at `https://localhost:3100`, filter `tcp.port == 3100`:
-   only `TLSv1.3 Application Data`, no readable password. Screenshot → `docs/security/wireshark-https.png`.
+4. Close the arcade windows (`powershell -ExecutionPolicy Bypass -File scripts\dev-stop.ps1`).
+5. **HTTPS:** `powershell -ExecutionPolicy Bypass -File scripts\dev.ps1 -Https` (builds the site, then serves
+   `https://localhost:3100`). Restart the Wireshark capture, sign in at `https://localhost:3100`: only
+   `TLSv1.3` *Application Data*, no readable password (*Follow → TLS Stream* shows only scrambled bytes).
+   Screenshot → `docs/security/wireshark-https.png`.
 
 ![HTTP capture: password readable](docs/security/wireshark-http.png)
 ![HTTPS capture: only TLS application data](docs/security/wireshark-https.png)

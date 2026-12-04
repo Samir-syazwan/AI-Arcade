@@ -2,6 +2,8 @@
 #
 #   powershell -ExecutionPolicy Bypass -File scripts\dev.ps1            # practice model, SQLite (free)
 #   powershell -ExecutionPolicy Bypass -File scripts\dev.ps1 -RealModel # uses LLM_PROVIDER/key from .env (PAID calls)
+#   powershell -ExecutionPolicy Bypass -File scripts\dev.ps1 -Https     # built site on https://localhost:3100 (TLS,
+#        Secure cookies, http://localhost:3180 redirects). Needs runtime\certs: python scripts\make_dev_cert.py
 #
 # Each part opens in its own window; close the windows to stop. Settings set here override .env for this run
 # only (.env is never edited):
@@ -9,7 +11,7 @@
 #   INTERNAL_SECRET -> a fresh random value shared by gateway and services for this run (never printed)
 #   LLM_PROVIDER  -> fake (practice model) unless -RealModel
 # Then open http://localhost:3100
-param([switch]$RealModel)
+param([switch]$RealModel, [switch]$Https)
 
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
@@ -62,10 +64,11 @@ if ($envMailHost -and $envMailHost -notin @('127.0.0.1', 'localhost', '::1', 'ma
   $env:MAIL_BACKEND = 'memory'
   Write-Host 'No Mailpit on port 1025: reset mails stay in memory. See the comment in scripts\dev.ps1 to start one.'
 }
-$env:COOKIE_SECURE = 'false'
+$site = $(if ($Https) { 'https://localhost:3100' } else { 'http://localhost:3100' })
+$env:COOKIE_SECURE = $(if ($Https) { 'true' } else { 'false' })
 $env:TRUSTED_PROXIES = '127.0.0.1,::1'
-$env:ALLOWED_ORIGINS = 'http://localhost:3100'
-$env:SITE_URL = 'http://localhost:3100'
+$env:ALLOWED_ORIGINS = $site
+$env:SITE_URL = $site
 $env:NUXT_GATEWAY_URL = 'http://127.0.0.1:8300'
 $env:NUXT_TRUSTED_PROXIES = ''
 if ($RealModel) {
@@ -84,7 +87,14 @@ Start-Part 'mystery' $root "& '$conda' -m uvicorn mystery.main:app --host 127.0.
 Start-Part 'kitchen' $root "& '$kitchenPy' -m uvicorn kitchen.main:app --host 127.0.0.1 --port 8302"
 Start-Part 'quiz' $root "& '$quizPy' -m uvicorn quiz.main:app --host 127.0.0.1 --port 8303"
 Start-Part 'gateway' $root "& '$conda' -m uvicorn gateway.main:app --host 127.0.0.1 --port 8300"
-Start-Part 'site' (Join-Path $root 'frontend') 'npm run dev'
+if ($Https) {
+  if (-not (Test-Path (Join-Path $root 'runtime\certs\localhost.pem'))) {
+    throw 'No TLS certificate yet. Run: python scripts\make_dev_cert.py (from the repository root).'
+  }
+  Start-Part 'site' (Join-Path $root 'frontend') 'npx nuxt build; npm run start:https'
+} else {
+  Start-Part 'site' (Join-Path $root 'frontend') 'npm run dev'
+}
 
-Write-Host "Started. Open http://localhost:3100 (the site window shows when Nuxt is ready)."
+Write-Host "Started. Open $site (the site window shows when Nuxt is ready)."
 Write-Host ("Model: " + ($(if ($RealModel) { 'REAL (paid)' } else { 'practice (free)' })) + "   Data: $data")

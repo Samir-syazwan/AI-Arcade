@@ -176,7 +176,7 @@ _Last updated: 2026-12-04 (Phases 1–18 worked through; real-model runs, player
 - ✅ `npm audit`: 10 → 0 (overrides `tar` 8.1.2, `minimatch` 11.0.10; build-time only; Nuxt downgrade refused). `pip-audit`: 0 in all three environments (356 packages)
 - ✅ Advisory pages read for Caddy, Nuxt, Nitro, h3, FastAPI, Starlette, Uvicorn, PyJWT, LangChain, LangGraph, CrewAI, ADK, SQLAlchemy: every pinned version is at or past each 2026 fix
 - ✅ Gateway default `ALLOWED_ORIGINS` = `https://localhost:3100,http://localhost:3100`
-- ⬜ **You:** Wireshark HTTP vs HTTPS screenshots (steps in SECURITY.md §2) → `docs/security/`
+- ✅ Wireshark HTTP vs HTTPS screenshots in `docs/security/` (4 Dec 2026; HTTP shows the demo password, HTTPS only TLS bytes; SECURITY.md §2)
 - ⬜ Optional, **you:** trust the local root for a warning-free browser: `certutil -user -addstore Root runtime\certs\arcade-dev-root.pem`
 ## Phase 11 — AI harness [6] ✅ — `harness/guard.py`, `HARNESS.md` (131 new tests ✅, practice model only)
 - ✅ `harness/guard.py` (stdlib): `clean_text` (NFKC, control/invisible chars, bounds), `wrap_untrusted`, `injection_signals`, `mentions_any`, `Budget` (calls/tokens/USD), `Trace` (no text/secret fields, optional `TRACE_DIR` JSONL), `scope`
@@ -326,4 +326,4 @@ _Last updated: 2026-12-04 (Phases 1–18 worked through; real-model runs, player
 - ⛔ Real-model runs wait for your approval of paid calls: `python report.py --runs 20` (≈ 819 calls incl. warm-ups, stops at $2.00) and `python evals/run.py --model real --judge` (≈ 933 game calls + judge, stops at $2.00). `.env` now has `LLM_PROVIDER=real` (checked by name/value class only). These produce `reports/summary.json`, `reports/cost_report_<date>.*`, the README's real cost and `evals/results/<date>-real.json`
 - ⛔ Player bundles: `python player/build.py --self-test` downloads CPython 3.14 + 3.13 builds and Node 26 (~150 MB, checksums verified) and needs your OK; Linux bundle must be built on Linux (or by `release.yml` on GitHub)
 - ⛔ `git init`, first commit and a GitHub remote need your go-ahead (CI and release workflows cannot run before that)
-- ⛔ Wireshark HTTP-vs-HTTPS screenshots must be captured by you (steps in SECURITY.md §2)
+- ✅ Wireshark HTTP-vs-HTTPS screenshots captured (`docs/security/`, SECURITY.md §2)
