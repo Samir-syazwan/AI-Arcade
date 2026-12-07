@@ -1,6 +1,6 @@
 """AI Arcade, Player build launcher.
 
-Double-click AI-Arcade (Windows: AI-Arcade.cmd, Linux: ./ai-arcade). The launcher:
+Double-click AI-Arcade (Windows: AI-Arcade.exe, Linux: ./ai-arcade). The launcher:
 
   1. First run (or --setup): opens a local setup page (http://127.0.0.1:<port>/?t=<one-time token>).
      It asks for the model API key ("Test key" checks it with the provider's free /models call),
@@ -125,7 +125,7 @@ class Layout:
 
     @property
     def install(self) -> Path:
-        """The unpacked bundle folder (where AI-Arcade.cmd / ai-arcade live)."""
+        """The unpacked bundle folder (where AI-Arcade.exe / ai-arcade live)."""
         return self.root.parent
 
     def missing(self) -> list[str]:
@@ -689,6 +689,12 @@ def desktop_entry(install: Path) -> str:
             f'Exec="{exe}"\nTerminal=true\nCategories=Game;\n')
 
 
+def windows_start_file(install: Path) -> Path:
+    """AI-Arcade.exe (has the arcade icon); AI-Arcade.cmd in a bundle built before the exe existed."""
+    exe = install / "AI-Arcade.exe"
+    return exe if exe.exists() else install / "AI-Arcade.cmd"
+
+
 def add_menu_entry(install: Path) -> str | None:
     """Create or refresh the menu entry. Returns a problem in words, or None when it worked."""
     path = menu_entry_path()
@@ -702,7 +708,7 @@ def add_menu_entry(install: Path) -> str | None:
         script = ("$s=(New-Object -ComObject WScript.Shell).CreateShortcut($env:ARCADE_LNK);"
                   "$s.TargetPath=$env:ARCADE_TARGET;$s.WorkingDirectory=$env:ARCADE_DIR;"
                   "$s.Description='Three AI games';$s.Save()")
-        env = {**os.environ, "ARCADE_LNK": str(path), "ARCADE_TARGET": str(install / "AI-Arcade.cmd"),
+        env = {**os.environ, "ARCADE_LNK": str(path), "ARCADE_TARGET": str(windows_start_file(install)),
                "ARCADE_DIR": str(install)}
         r = subprocess.run(["powershell", "-NoProfile", "-NonInteractive", "-Command", script],
                            env=env, capture_output=True, timeout=30, check=False)

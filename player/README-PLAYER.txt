@@ -5,7 +5,9 @@ Three AI games behind one sign-in: Midnight Mansion (murder mystery), Fridge War
 show) and Quiz Showdown (quiz). Nothing else to install: Python and Node.js are inside this folder.
 
 START
-  Windows: double-click AI-Arcade.cmd
+  Windows: double-click AI-Arcade.exe (the one with the joystick icon). Unpack the whole
+           zip first (right-click > Extract All...): it does not run from inside the zip.
+           AI-Arcade.cmd does the same thing, if you prefer it.
   Linux:   ./ai-arcade
 The first start also adds "AI Arcade" to your Start menu (Windows) or applications
 menu (Linux), so afterwards you can open it from there. (--no-menu skips this.)
@@ -26,7 +28,7 @@ Then the arcade opens at http://127.0.0.1:3100 (or the next free port). Create a
 Close the AI Arcade window (or press Ctrl+C) to stop everything.
 
 CHANGE SETTINGS
-  Windows: AI-Arcade.cmd --setup        Linux: ./ai-arcade --setup
+  Windows: AI-Arcade.exe --setup        Linux: ./ai-arcade --setup
 
 YOUR DATA
   Windows: %LOCALAPPDATA%\AIArcade      Linux: ~/.local/share/ai-arcade

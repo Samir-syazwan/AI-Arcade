@@ -22,7 +22,7 @@ There are two builds:
 
 ## 1. Install the player build
 
-> **Status:** published. Release [v1.0.0](https://github.com/Samir-syazwan/AI-Arcade/releases/tag/v1.0.0) has a
+> **Status:** published. The [latest release](https://github.com/Samir-syazwan/AI-Arcade/releases/latest) has a
 > Windows and a Linux bundle. GitHub Actions built each one on its own system and ran the 12-step bundle self-test
 > before attaching it.
 
@@ -32,9 +32,9 @@ There are two builds:
    - Linux: `AI-Arcade-linux-x64.tar.gz` (about 630 MB)
 
    The release page lists a SHA-256 checksum next to each file if you want to check the download.
-2. Unpack it anywhere you like, for example `Documents\AI-Arcade` or `~/ai-arcade`.
+2. Unpack it anywhere you like (Windows: right-click → **Extract All…**; it does not run from inside the zip), for example `Documents\AI-Arcade` or `~/ai-arcade`.
 3. Start it:
-   - Windows: double-click **`AI-Arcade.cmd`**
+   - Windows: double-click **`AI-Arcade.exe`** (the joystick icon). `AI-Arcade.cmd` next to it does the same thing
    - Linux: run `./ai-arcade`
 4. From then on, open it from the **Start menu** (Windows: "AI Arcade") or your **applications menu** (Linux,
    under Games). The first start adds that entry for your user only (no admin rights). It always points at the
@@ -61,7 +61,7 @@ Then the arcade opens at `http://127.0.0.1:3100`, or at the next free port, whic
 account (email, username, password typed twice) and pick a game. To stop everything, close the AI Arcade window or
 press Ctrl+C in it.
 
-To change settings later, run `AI-Arcade.cmd --setup` (Windows) or `./ai-arcade --setup` (Linux).
+To change settings later, run `AI-Arcade.exe --setup` (Windows) or `./ai-arcade --setup` (Linux).
 
 Your data (accounts, games, leaderboards, settings, logs) lives in `%LOCALAPPDATA%\AIArcade` on Windows or
 `~/.local/share/ai-arcade` on Linux, not in the install folder. To update, replace the install folder with the new

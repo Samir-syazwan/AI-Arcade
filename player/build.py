@@ -6,7 +6,7 @@
 The bundle needs no installed Python, Node.js or Docker:
 
     AI-Arcade-<os>-x64/
-      AI-Arcade.cmd | ai-arcade         double-click / run this
+      AI-Arcade.exe | ai-arcade         double-click / run this (Windows also keeps AI-Arcade.cmd, same thing)
       runtime/core      Python 3.14     gateway + Midnight Mansion + the launcher
       runtime/kitchen   Python 3.13     Fridge Wars (CrewAI)
       runtime/quiz      Python 3.13     Quiz Showdown (Google ADK)
@@ -217,8 +217,31 @@ def copy_tree(src: Path, dest: Path) -> int:
     return n
 
 
+def csc_path() -> Path:
+    """The C# compiler that ships with Windows (.NET Framework 4), also on GitHub's Windows runners."""
+    windir = Path(os.environ.get("WINDIR", r"C:\Windows"))
+    for fw in ("Framework64", "Framework"):
+        csc = windir / "Microsoft.NET" / fw / "v4.0.30319" / "csc.exe"
+        if csc.exists():
+            return csc
+    raise SystemExit("csc.exe (.NET Framework 4) not found: it is needed to build AI-Arcade.exe")
+
+
+def build_exe(out: Path) -> Path:
+    """Compile player/windows/AIArcade.cs into AI-Arcade.exe, with the arcade icon."""
+    exe = out / "AI-Arcade.exe"
+    src = ROOT / "player" / "windows"
+    r = subprocess.run([str(csc_path()), "/nologo", "/optimize+", "/target:exe", "/platform:anycpu",
+                        f"/win32icon:{src / 'ai-arcade.ico'}", f"/out:{exe}", str(src / "AIArcade.cs")],
+                       capture_output=True, text=True, check=False)
+    if r.returncode != 0 or not exe.exists():
+        raise SystemExit("Building AI-Arcade.exe failed:\n" + r.stdout + r.stderr)
+    return exe
+
+
 def write_launchers(out: Path, os_name: str) -> None:
     if os_name == "windows":
+        build_exe(out)
         (out / "AI-Arcade.cmd").write_text(
             '@echo off\r\ntitle AI Arcade\r\n"%~dp0runtime\\core\\python.exe" -u "%~dp0app\\player\\launcher.py" %*\r\n'
             'if errorlevel 1 pause\r\n', encoding="ascii")
@@ -305,8 +328,10 @@ def main(argv: list[str] | None = None) -> int:
         archive = shutil.make_archive(str(out), "zip" if os_name == "windows" else "gztar", out.parent, out.name)
         print(f"  {archive}")
     if args.self_test:
-        code = subprocess.run([str(runtime_python(out / "runtime" / "core", os_name)), "-u",
-                               str(out / "app" / "player" / "launcher.py"), "--self-test"]).returncode
+        # On Windows the self-test goes through AI-Arcade.exe, so the file players double-click is tested too.
+        start = ([str(out / "AI-Arcade.exe")] if os_name == "windows" else
+                 [str(runtime_python(out / "runtime" / "core", os_name)), "-u", str(out / "app" / "player" / "launcher.py")])
+        code = subprocess.run(start + ["--self-test"]).returncode
         if code != 0:
             print("Bundle self-test FAILED")
             return code

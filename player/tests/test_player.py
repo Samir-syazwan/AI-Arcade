@@ -213,6 +213,22 @@ def test_menu_entry_points_at_the_install_folder(tmp_path, monkeypatch):
         assert f'Exec="{install / "ai-arcade"}"' in text and "Terminal=true" in text
 
 
+def test_windows_menu_entry_prefers_the_exe(tmp_path):
+    assert L.windows_start_file(tmp_path).name == "AI-Arcade.cmd"   # older bundle without the exe
+    (tmp_path / "AI-Arcade.exe").write_bytes(b"MZ")
+    assert L.windows_start_file(tmp_path).name == "AI-Arcade.exe"
+
+
+@pytest.mark.skipif(sys.platform != "win32", reason="AI-Arcade.exe is built on Windows only")
+def test_exe_builds_and_explains_a_half_unpacked_folder(tmp_path):
+    """AI-Arcade.exe compiles with the C# compiler Windows ships, and says what to do when files are missing."""
+    import subprocess
+    exe = build.build_exe(tmp_path)
+    r = subprocess.run([str(exe), "--self-test"], capture_output=True, text=True, stdin=subprocess.DEVNULL,
+                       timeout=30, check=False)
+    assert r.returncode == 2 and "Extract All" in r.stderr
+
+
 def test_self_test_and_dev_never_touch_the_menu():
     import inspect
     src = inspect.getsource(L.main)
